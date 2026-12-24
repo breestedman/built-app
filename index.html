@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BUILT.</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:image" content="https://breestedman.github.io/built-app/apple-touch-icon.png">
+<meta property="og:image" content="https://breestedman.github.io/built-app/apple-touch-icon.png"> 
 <meta name="claude:search" content="BUILT. is a private, pocket-sized personal development app for young men. It has a daily check-in, an evening reset, a 13-week programme, habits, a 90-second pause timer, a 24-hour decision check, a savings calculator and a progress view. Entries stay on the phone. Other names: personal development journal, life planner, habit and journal app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
@@ -60,7 +60,10 @@ a.btn{color:#fff}
 </head>
 <body>
 <header>
-  <div class="brand">BUILT.</div>
+  <div>
+    <div class="label" style="margin-bottom:0">For Blair</div>
+    <div class="brand">BUILT.</div>
+  </div>
   <div class="top-btns">
     <button class="ghost-top" data-act="sheet" data-v="toolkit">Toolkit</button>
     <button class="ghost-top" data-act="sheet" data-v="settings">Settings</button>
@@ -74,7 +77,8 @@ a.btn{color:#fff}
   <button data-act="tab" data-v="today">Today</button>
   <button data-act="tab" data-v="journal">Journal</button>
   <button data-act="tab" data-v="goals">Goals</button>
-  <button data-act="tab" data-v="progress">Progress</button>
+  <button data-act="tab" data-v="build">Construct</button>
+  
 </nav>
 
 <div id="sheet" class="sheet hidden">
@@ -90,8 +94,8 @@ const MOODS = ['Flat','Low','Okay','Good','Strong'];
 const WEEKS = [
   'Who you are right now','What you stand for','Your word and your follow-through',
   'Money you can see','Your body and your sleep','The people around you',
-  'Handling pressure','Saying no without a fight','Work that matters to you',
-  'Owning your mistakes','Feelings without the wall','The man you are becoming','Your next chapter'
+  'Handling pressure and feelings','Saying no and hearing no','Work that matters to you',
+  'Owning your mistakes','Becoming independent','The man you are becoming','Your next chapter'
 ];
 const PROMPTS = [
   'What did you handle well today, even in a small way?',
@@ -107,8 +111,8 @@ const PROMPTS = [
 ];
 const DRIVERS = ['Tired','Bored','Stressed','Angry','Lonely','Other'];
 
-function blank(){ return { startDate: todayKey(), days: {}, habits: [], moves: [], weeks: {}, goal: { name: '', target: 0, saved: 0, weekly: 0 } }; }
-function load(){ try { const r = localStorage.getItem(KEY); return r ? Object.assign(blank(), JSON.parse(r)) : blank(); } catch (e) { return blank(); } }
+function blank(){ return { startDate: todayKey(), days: {}, habits: [], moves: [], weeks: {}, buildNotes: {}, goals: [], progStart: '', goal: { name: '', target: 0, saved: 0, weekly: 0 } }; }
+function load(){ try { const r = localStorage.getItem(KEY); const s = r ? Object.assign(blank(), JSON.parse(r)) : blank(); if(!s.goals) s.goals=[]; if(s.goal && s.goal.target && !s.goals.length){ s.goals.push({id:'m1',name:s.goal.name||'Savings',type:'Savings',money:true,target:s.goal.target,saved:s.goal.saved||0,weekly:s.goal.weekly||0,pct:0,done:false}); } return s; } catch (e) { return blank(); } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 let S = load();
@@ -116,6 +120,7 @@ let view = 'today';
 let sheet = null;
 let pendingDel = false;
 let pt = { left: 90, run: false, id: null };
+let buildArmed = false;
 
 function todayKey(d = new Date()){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -150,7 +155,7 @@ const QUOTES = [
 function today(){
   const d = day(), k = todayKey(), w = weekIndex();
   const habits = S.habits.map((h, i) =>
-    '<div class="row"><button class="tick ' + (h.done[k] ? 'on' : '') + '" data-act="tick" data-i="' + i + '">' + (h.done[k] ? 'Done' : 'Mark done') + '</button><span>' + esc(h.name) + '</span><button class="link" data-act="delHabit" data-i="' + i + '">Remove</button></div>'
+    '<div class="row"><button class="tick ' + (h.done[k] ? 'on' : '') + '" data-act="tick" data-i="' + i + '">' + (h.done[k] ? 'Done' : 'Mark done') + '</button><span>' + esc(h.name) + (h.why ? '<br><small class="muted">' + esc(h.why) + '</small>' : '') + '</span><button class="link" data-act="delHabit" data-i="' + i + '">Remove</button></div>'
   ).join('');
   return `
   <section class="card">
@@ -166,9 +171,8 @@ function today(){
   </section>
 
   <section class="card">
-    <div class="label">Week ${w} of 13</div>
-    <h2>${WEEKS[w-1]}</h2>
-    <p class="prompt">${PROMPTS[dayIdx() % PROMPTS.length]}</p>
+    <div class="label">${progWeek() ? 'Week ' + progWeek() + ' of 13 &middot; Question 1 of 4' : 'Your 13 weeks'}</div>
+    ${progWeek() ? `<h2>${WEEKS[progWeek()-1]}</h2><textarea data-w="${progWeek()}" rows="4" placeholder="Write it in your own words">${esc((S.weeks || {})[progWeek()])}</textarea><div style="margin-top:12px"><button class="btn" data-act="todayNext">Next</button></div>` : `<p class="muted">Start your 13 weeks to get your first question.</p><div style="margin-top:12px"><button class="btn" data-act="startBuild">Start 13 week progress</button></div>`}
   </section>
 
   <section class="card">
@@ -254,10 +258,383 @@ function progress(){
   <section class="card"><div class="label">Moves</div><p>${S.moves.length} saved. A missed day is just a day.</p></section>`;
 }
 
+const BUILD=[
+  {t:"Who you are right now",lesson:"Start with an honest picture. Not the man you want to be, the one who shows up on an ordinary day.",exercise:"Write what a normal weekday looks like, hour by hour.",challenge:"Track one thing you do every day this week, and don't judge it."},
+  {t:"What you stand for",lesson:"Values are what you would still do when nobody is watching.",exercise:"List three values. Next to each, write one thing you did that shows it.",challenge:"Do one small thing this week that matches your top value."},
+  {t:"Your word and your follow-through",lesson:"People remember whether you do what you said. Trust is built from small promises kept.",exercise:"Write down every promise you made this week. Tick the ones you kept.",challenge:"Only say yes to what you will actually do, then do it on time."},
+  {t:"Money you can see",lesson:"Money you cannot see runs your week. Knowing where it goes gives you options.",exercise:"Use a savings goal in the Goals tab to work out what you have left each week.",challenge:"Put a fixed amount aside on payday, before you spend anything."},
+  {t:"Your body and your sleep",lesson:"Sleep, food and movement are the base everything else sits on.",exercise:"Write your bedtime and wake time for each day this week.",challenge:"Be off screens 30 minutes before bed on three nights this week."},
+  {t:"The people around you",lesson:"The people you spend time with set your standards more than you think.",exercise:"List the five people you spend the most time with. Next to each, write how you feel afterwards.",challenge:"Reach out to one person you respect and ask them a real question."},
+  {t:"Handling pressure and feelings",lesson:"Pressure shows up as a racing head or a hot reaction. Feelings you push down still come out somewhere. The gap before you reply is where you choose.",exercise:"Write your three biggest triggers and what your body does first.",challenge:"When a trigger hits, take three slow breaths before you respond. Use Pause in the Toolkit if you need it."},
+  {t:"Saying no and hearing no",lesson:"Boundaries work both ways. You get to say no, and other people get to say no to you. Both can happen calmly, without a fight.",exercise:"Write one no you have been avoiding saying, in plain words. Then write one time someone said no to you, and how you reacted.",challenge:"Say no once this week, calmly. When someone says no to you this week, say 'Fair enough' and let it go."},
+  {t:"Work that matters to you",lesson:"Work that connects with what you care about is easier to stick with.",exercise:"Write which part of your work you would do for free, and which part you would drop if you could.",challenge:"Spend 30 minutes this week on the part you would do for free."},
+  {t:"Owning your mistakes",lesson:"Mistakes happen. What counts is how fast you name your part and fix it.",exercise:"Pick a recent mistake. Write what you would do differently, without blaming anyone.",challenge:"When something goes wrong this week, name your part first."},
+  {t:"Becoming independent",lesson:"Adult life runs on practical skills like cooking, budgeting, booking and asking for help. Being able to handle things yourself is part of becoming a man people can count on.",exercise:"List five practical skills you want to have by 20. Pick one to learn this month.",challenge:"Do one practical task on your own this week that you usually hand off."},
+  {t:"The man you are becoming",lesson:"You are already becoming someone. Look at what has changed since week one.",exercise:"Compare your answer from week one with what you would say today. What is different?",challenge:"Keep one habit going every day this week."},
+  {t:"Your next chapter",lesson:"You have spent thirteen weeks looking closer at yourself. Growth does not stop here, and you keep choosing it.",exercise:"Write a letter to yourself in a year. Describe the choices you made.",challenge:"Pick the one habit you will keep, then set your next 90-day goal in Goals."}
+];
+const BUILD_PROMPTS=[
+  'Describe the man you are today, in three honest sentences.',
+  'Which value did you live by this week, and which did you let slide?',
+  'Where did you say you would do something and then didn\'t?',
+  'What is one money habit you would like to be proud of by the end of this?',
+  'What is your body telling you right now, and what did you do about it?',
+  'Who in your life makes you better, and who makes you worse?',
+  'When did you feel the pressure building, and what did you do with it?',
+  'What did you say no to this week, and how did it feel?',
+  'What work are you proud of, and what would you change?',
+  'What mistake did you own this week, and what did you fix?',
+  'What feeling did you push down, and what happened because of it?',
+  'What has changed in you since week one?',
+  'What do you want the next three months to look like?'
+];
+function progWeek(){ if(!S.progStart) return 0; const d=Math.round((Date.parse(todayKey()+'T00:00:00')-Date.parse(S.progStart+'T00:00:00'))/864e5); return Math.min(13,Math.max(1,Math.floor(d/7)+1)); }
+function build(){
+  const w=progWeek();
+  let h='<section class="card"><div class="label">Let&rsquo;s Build</div>';
+  if(!w){
+    h+='<h2>Your 13 weeks</h2><p class="prompt">One theme a week for about three months. Each week has something to think about, something to try and one thing to do.</p><div class="col"><button class="btn" data-act="startBuild">Start 13 week progress</button></div></section>';
+    return h;
+  }
+  const p=BUILD[w-1];
+  h+='<div class="label">Week '+w+' of 13</div><h2>'+esc(p.t)+'</h2><p>'+esc(p.lesson)+'</p><p><strong>Try this:</strong> '+esc(p.exercise)+'</p><p><strong>This week:</strong> '+esc(p.challenge)+'</p>';
+  h+='<div class="row"><button class="btn ghost" data-act="buildTick" data-i="'+w+'">'+(((S.buildDone||{})[w])?'Done this week (tap to undo)':'Mark week '+w+' done')+'</button></div>';
+  h+='<p class="prompt"><em>'+esc(BUILD_PROMPTS[w-1])+'</em></p><label class="lbl" for="bNote">Your answer</label><textarea id="bNote" data-b="'+w+'" rows="5" placeholder="Write it in your own words">'+esc((S.buildNotes||{})[w])+'</textarea></section>';
+  const doneN=Object.keys(S.buildDone||{}).filter(k=>S.buildDone[k]).length;
+  h+='<section class="card"><div class="label">All 13 weeks · '+doneN+' of 13 done</div><div style="height:8px;border-radius:99px;background:#222;overflow:hidden;margin:8px 0 4px"><div style="height:100%;width:'+Math.round(doneN/13*100)+'%;background:var(--red)"></div></div>'+BUILD.map((x,i)=>{const dn=!!(S.buildDone||{})[i+1];return '<div class="line" style="display:flex;align-items:center;gap:8px"><span style="flex:1">'+(i+1)+'. '+esc(x.t)+(i+1===w?' (this week)':'')+'</span><button class="tick'+(dn?' on':'')+'" data-act="buildTick" data-i="'+(i+1)+'">'+(dn?'Done':'Mark done')+'</button></div>';}).join('')+'</section>';
+  h+='<section class="card"><div class="label">Start again</div><p class="muted" style="margin-top:6px">Restarts at week 1 from today and clears the ticks. Your answers stay.</p><div class="col"><button class="btn ghost" data-act="buildRestart">Restart from week 1</button></div></section>';
+  return h;
+}
+let buildOpen = false;
+function buildV2(){
+  const w=progWeek();
+  const done=S.buildDone||{};
+  const doneN=Object.keys(done).filter(k=>done[k]).length;
+  const pct=Math.round(doneN/13*100);
+  if(!w){
+    return '<section class="card"><div class="label">Let&rsquo;s Build</div><h2>Your 13 weeks</h2><p class="prompt">One theme a week for about three months. Each week has a lesson, something to try, a challenge and a question to answer.</p><div class="col"><button class="btn" data-act="startBuild">Start 13 week progress</button></div></section>';
+  }
+  const p=BUILD[w-1];
+  return '<section class="card"><div class="label">Week '+w+' of 13</div><h2>'+esc(p.t)+'</h2>'+
+    '<p>'+esc(p.lesson)+'</p><p><strong>Try this:</strong> '+esc(p.exercise)+'</p><p><strong>This week&rsquo;s challenge:</strong> '+esc(p.challenge)+'</p>'+
+    '<p class="prompt"><em>'+esc(BUILD_PROMPTS[w-1])+'</em></p>'+
+    '<label class="lbl" for="bNote">Your answer</label><textarea id="bNote" data-b="'+w+'" rows="5" placeholder="Write it in your own words">'+esc((S.buildNotes||{})[w])+'</textarea>'+
+    '<div style="height:8px;border-radius:99px;background:#222;overflow:hidden;margin:14px 0 6px"><div style="height:100%;width:'+pct+'%;background:var(--red)"></div></div>'+
+    '<p class="muted" style="margin:0">'+doneN+' of 13 weeks ticked off</p>'+
+    '<div class="row" style="margin-top:12px"><button class="btn'+(done[w]?' ghost':'')+'" data-act="buildTick" data-i="'+w+'">'+(done[w]?'Week '+w+' ticked off (tap to undo)':'Tick off Week '+w)+'</button></div>'+
+    '<details ontoggle="buildOpen=this.open"'+(buildOpen?' open':'')+' style="margin-top:14px"><summary class="muted" style="cursor:pointer">All 13 weeks</summary>'+
+    BUILD.map((x,i)=>{const dn=!!done[i+1];return '<div class="line" style="display:flex;align-items:center;gap:8px"><span style="flex:1;'+(i+1===w?'color:var(--red);font-weight:800':'')+'">'+(i+1)+'. '+esc(x.t)+'</span><button class="tick'+(dn?' on':'')+'" data-act="buildTick" data-i="'+(i+1)+'">'+(dn?'Done':'Mark done')+'</button></div>';}).join('')+
+    '</details>'+
+    '<div class="row" style="margin-top:14px"><button class="link" data-act="buildRestart">Restart from Week 1</button></div></section>';
+}
+function ringSvg(pct,label,sub){
+  const p=Math.max(0,Math.min(100,pct)); const r=46, c=2*Math.PI*r;
+  return '<div style="text-align:center"><svg width="140" height="140" viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="#222" stroke-width="12"/><circle cx="60" cy="60" r="46" fill="none" stroke="#8b0000" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(c*p/100).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" fill="#fff" font-size="22" font-weight="800">'+Math.round(p)+'%</text></svg><div style="font-weight:800">'+esc(label)+'</div><div class="muted">'+esc(sub)+'</div></div>';
+}
+function progressV2(){
+  const moneyGoals=(S.goals||[]).filter(x=>x.money);
+  const w=progWeek();
+  const done=S.buildDone||{};
+  const doneN=Object.keys(done).filter(k=>done[k]).length;
+  let h='<section class="card"><div class="label">Money goals</div>';
+  h+= moneyGoals.length ? '<div class="row" style="justify-content:center;flex-wrap:wrap;gap:18px">'+moneyGoals.map(x=>ringSvg(x.target?Math.min(100,(x.saved||0)/x.target*100):0, x.name, money(x.saved||0)+' of '+money(x.target))).join('')+'</div>' : '<p class="muted">Add a money goal in the Goals tab to see it here.</p>';
+  h+='</section>';
+  h+='<section class="card"><div class="label">13 weeks</div><h2 style="margin-bottom:10px">'+doneN+' of 13 ticked off</h2><div style="display:grid;grid-template-columns:repeat(13,1fr);gap:4px">';
+  for(let i=1;i<=13;i++){ h+='<div title="Week '+i+'" style="height:28px;border-radius:6px;background:'+(done[i]?'var(--red)':'#222')+';'+(i===w?'outline:2px solid #fff;outline-offset:1px':'')+'"></div>'; }
+  h+='</div><p class="muted" style="margin-top:8px">'+(w?'You are in week '+w+' of 13.':'Start 13 week progress on the Construct tab.')+'</p></section>';
+  h+='<section class="card"><div class="label">Habits, last 7 days</div>';
+  if(!S.habits.length) h+='<p class="muted">Add habits on the Today tab to see them here.</p>';
+  S.habits.forEach(x=>{
+    let c=0; let sq='';
+    for(let n=6;n>=0;n--){ const k=keyOffset(n); const on=!!x.done[k]; if(on)c++; sq+='<div style="flex:1;height:26px;border-radius:6px;background:'+(on?'var(--red)':'#222')+'"></div>'; }
+    h+='<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><span>'+esc(x.name)+'</span><span class="muted">'+c+' of 7</span></div><div style="display:flex;gap:4px;margin-top:6px">'+sq+'</div></div>';
+  });
+  h+='</section>';
+  const pts=[];
+  for(let n=13;n>=0;n--){ const k=keyOffset(n); const e=parseFloat((S.days[k]||{}).energy); if(!isNaN(e)) pts.push({x:(13-n)*(300/13), y:110-((e-1)/9)*100}); }
+  h+='<section class="card"><div class="label">Energy, last 14 days</div>';
+  if(pts.length<2) h+='<p class="muted">Tick in your energy on the Today tab for a few days and your line shows here.</p>';
+  else h+='<svg viewBox="0 0 300 120" width="100%" style="margin-top:8px"><polyline fill="none" stroke="#8b0000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'+pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4" fill="#fff"/>').join('')+'</svg>';
+  h+='</section>';
+  h+='<section class="card"><div class="label">My goals</div>'+((S.goals||[]).filter(x=>!x.money).map(x=>'<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><span>'+esc(x.name)+'</span><span class="muted">'+(x.done?'Done':((x.pct||0)+'%'))+'</span></div><div style="height:10px;border-radius:99px;background:#222;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+(x.pct||0)+'%;background:var(--red)"></div></div></div>').join('')||'<p class="muted">Goals without money attached show here once you add them.</p>')+'</section>';
+h+='<section class="card"><div class="label">Moves</div><p>'+S.moves.length+' saved. A missed day is just a day.</p></section>';
+  return h;
+}
+const FOCUS=['Self-awareness','Values','Trust and follow-through','Money','Recovery and routine','Friendships and influence','Triggers and feelings','Mutual boundaries','Purpose and effort','Accountability','Practical independence','Identity','Momentum'];
+function constructV2(){
+  const w=progWeek();
+  const done=S.buildDone||{};
+  const doneN=Object.keys(done).filter(k=>done[k]).length;
+  const pct=Math.round(doneN/13*100);
+  if(!w){
+    return '<section class="card"><div class="label">Let&rsquo;s Construct</div><h2>Your 13 weeks</h2><p class="prompt">Thirteen weeks, one theme each. Each week has a lesson, something to try, a challenge and a question to answer.</p><div class="col"><button class="btn" data-act="startBuild">Start 13 week progress</button></div></section>';
+  }
+  const p=BUILD[w-1];
+  return '<section class="card"><div class="label">Let&rsquo;s Construct &middot; Week '+w+' of 13</div><h2>'+esc(p.t)+'</h2><p class="muted" style="margin:0 0 8px">'+esc(FOCUS[w-1])+'</p>'+
+  '<p>'+esc(p.lesson)+'</p>'+
+  '<div class="card small" style="margin:12px 0"><div class="label">Try this</div><p style="margin:4px 0 0">'+esc(p.exercise)+'</p></div>'+
+  '<div class="card small" style="margin:12px 0"><div class="label">This week&rsquo;s challenge</div><p style="margin:4px 0 0">'+esc(p.challenge)+'</p></div>'+
+  '<p class="prompt" style="font-size:19px;font-style:italic;color:#fff">'+esc(BUILD_PROMPTS[w-1])+'</p>'+
+  '<label class="lbl" for="bNote">Your answer</label><textarea id="bNote" data-b="'+w+'" rows="5" placeholder="Write it in your own words">'+esc((S.buildNotes||{})[w])+'</textarea>'+
+  '<div style="height:10px;border-radius:99px;background:#222;overflow:hidden;margin:16px 0 6px"><div style="height:100%;width:'+pct+'%;background:var(--red)"></div></div>'+
+  '<p class="muted" style="margin:0">'+doneN+' of 13 weeks ticked off</p>'+
+  '<div class="row" style="margin-top:14px"><button class="btn" data-act="buildTick" data-i="'+w+'">'+(done[w]?'Week '+w+' ticked off (tap to undo)':'Tick off Week '+w)+'</button><button class="link" data-act="buildRestart">Restart from Week 1</button></div>'+
+  '<details ontoggle="buildOpen=this.open"'+(buildOpen?' open':'')+' style="margin-top:14px"><summary class="muted" style="cursor:pointer">All 13 weeks</summary>'+
+  BUILD.map((x,i)=>{const dn=!!done[i+1];return '<div class="line" style="display:flex;align-items:center;gap:8px"><span style="flex:1;'+(i+1===w?'color:var(--red);font-weight:800':'')+'">'+(i+1)+'. '+esc(x.t)+'</span><button class="tick'+(dn?' on':'')+'" data-act="buildTick" data-i="'+(i+1)+'">'+(dn?'Done':'Mark done')+'</button></div>';}).join('')+
+  '</details></section>';
+}
+const GOAL_TYPES=[['Savings',true],['Big purchase',true],['Moving out',true],['Health and fitness',false],['Skills and learning',false],['Character',false],['Work',false],['Relationships',false]];
+const SMART=[['specific','S','Specific','Exactly what will you do? Name it, so nobody has to guess.'],['measurable','M','Measurable','How will you know you have done it? Use a number or a clear yes or no.'],['achievable','A','Achievable','Can you do it with what you have now? Stretch a bit, but do not set yourself up to fail.'],['relevant','R','Relevant','Why does it matter to you? It should point at the man you want to be.'],['timebound','T','Time-bound','By when? Pick a real date.']];
+let goalFormOpen=false;
+function goalsV2(){
+  const list=S.goals||[];
+  let h='<section class="card"><div class="label">How to write a goal that sticks</div><h2>Make it SMART</h2><p class="muted">A goal you can check is a goal you can reach. Answer each letter in plain words.</p><div style="display:grid;gap:8px;margin-top:10px">'+
+    SMART.map(x=>'<div class="card small" style="margin:0"><strong style="color:var(--red)">'+x[1]+' &middot; '+x[2]+'</strong><p style="margin:4px 0 0">'+x[3]+'</p></div>').join('')+
+    '</div><p class="muted" style="margin-top:12px"><strong>Example:</strong> Save $1,500 for a used car by 30 June 2027, by putting $60 aside every payday.</p></section>';
+  if(!goalFormOpen){
+    h+='<section class="card"><button class="btn" data-act="gOpen">Add a goal</button></section>';
+  } else {
+    h+='<section class="card"><div class="label">New goal</div>'+
+      '<label class="lbl" for="gf-name">What is the goal?</label><input id="gf-name" placeholder="e.g. Car fund">'+
+      '<label class="lbl" for="gf-why">Why is this goal important to you?</label><textarea id="gf-why" rows="3"></textarea>'+
+      
+      SMART.map(x=>'<label class="lbl" for="gf-'+x[0]+'">'+x[1]+' &middot; '+x[2]+'</label><p class="muted" style="margin:0 0 4px;font-size:13px">'+x[3]+'</p><textarea id="gf-'+x[0]+'" rows="2"></textarea>').join('')+
+      '<label class="lbl" for="gf-type">Type</label><select id="gf-type">'+GOAL_TYPES.map(t=>'<option>'+t[0]+'</option>').join('')+'</select>'+
+      '<label class="lbl">If it is a money goal (AUD)</label><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><input type="number" min="0" id="gf-target" placeholder="Target"><input type="number" min="0" id="gf-saved" placeholder="Saved"><input type="number" min="0" id="gf-weekly" placeholder="Each week"></div>'+
+      '<div class="row" style="margin-top:14px"><button class="btn" data-act="gSave">Save goal</button><button class="link" data-act="gCancel">Cancel</button></div></section>';
+  }
+  h+='<section class="card"><div class="label">My goals &middot; '+list.length+'</div>';
+  if(!list.length) h+='<p class="muted">No goals yet. Add one for a car, a place of your own, savings, your health, a skill, your work or how you treat people.</p>';
+  list.forEach((g,i)=>{
+    const isMoney=!!g.money;
+    const pct=isMoney?(g.target?Math.min(100,Math.round((g.saved||0)/g.target*100)):0):(g.pct||0);
+    h+='<div class="card small" style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px"><strong'+(g.done?' style="text-decoration:line-through;color:#777"':'')+'>'+esc(g.name)+'</strong><span class="muted">'+esc(g.type)+'</span></div>'+
+      '<div style="height:10px;border-radius:99px;background:#222;overflow:hidden;margin:10px 0 4px"><div style="height:100%;width:'+pct+'%;background:var(--red)"></div></div><p class="muted" style="margin:0 0 8px">'+pct+'% there</p>';
+    if(isMoney){
+      const rem=Math.max(0,(g.target||0)-(g.saved||0));
+      h+='<div class="muted">Target '+money(g.target||0)+' &middot; saved '+money(g.saved||0)+' &middot; putting aside '+money(g.weekly||0)+' a week</div>'+
+        '<p style="margin:6px 0">'+(rem<=0?'Goal reached.':(g.weekly?'About '+Math.ceil(rem/g.weekly)+' weeks to go at this pace.':'Add a weekly amount to see how long it takes.'))+'</p>'+
+        '<div class="row"><input type="number" min="0" id="gs-'+i+'" placeholder="Saved so far" style="flex:1"><button class="btn ghost" data-act="gSaved" data-i="'+i+'">Update</button></div>';
+    } else {
+      h+='<div class="row">'+[0,25,50,75,100].map(n=>'<button class="tick'+(pct===n?' on':'')+'" data-act="gPct" data-i="'+i+'" data-v="'+n+'">'+n+'%</button>').join('')+'</div>';
+    }
+    h+='<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">SMART plan</summary><p style="margin:6px 0 0"><strong>Why it matters:</strong> '+esc(g.why||'Not written yet')+'</p>'+SMART.map(x=>'<p style="margin:6px 0 0"><strong>'+x[1]+' &middot; '+x[2]+':</strong> '+esc(g[x[0]]||'Not written yet')+'</p>').join('')+'</details>'+
+      '<div class="row" style="margin-top:8px"><button class="link" data-act="gDel" data-i="'+i+'">Remove goal</button></div></div>';
+  });
+  h+='</section>';
+  return h;
+}
+let constructStep=0, constructWeek=0;
+function constructV3(){
+  const w=progWeek();
+  if(!w){
+    return '<section class="card"><div class="label">Let&rsquo;s Construct</div><h2>Your 13 weeks</h2><p class="prompt">One theme a week for about three months. You read it, then answer one question at a time.</p><div class="col"><button class="btn" data-act="startBuild">Start 13 week progress</button></div></section>';
+  }
+  if(constructWeek!==w){ constructWeek=w; constructStep=0; }
+  const p=BUILD[w-1];
+  const done=S.buildDone||{};
+  const doneN=Object.keys(done).filter(k=>done[k]).length;
+  const pct=Math.round(doneN/13*100);
+  const ans=key=>'<label class="lbl" for="bNote-'+key+'">Your answer</label><textarea id="bNote-'+key+'" data-b="'+key+'" rows="5" placeholder="Write it in your own words">'+esc((S.buildNotes||{})[key])+'</textarea>';
+  const q=t=>'<p class="prompt" style="font-size:19px;color:#fff;margin:0 0 6px">'+esc(t)+'</p>';
+  const steps=[
+    {label:'Read this', body:'<h2>'+esc(p.t)+'</h2><p class="muted" style="margin:0 0 8px">'+esc(FOCUS[w-1])+'</p><p>'+esc(p.lesson)+'</p>'},
+    {label:'Try this', body:'<div class="label">Question</div>'+q(p.exercise)+ans(w+'-1')},
+    {label:'Your challenge', body:'<div class="label">This week&rsquo;s challenge</div>'+q(p.challenge)+ans(w+'-2')},
+    {label:'Think about it', body:'<div class="label">Question</div>'+q(BUILD_PROMPTS[w-1])+ans(w+'-3')},
+    {label:'Finish', body:'<p class="muted" style="margin:0 0 8px">'+doneN+' of 13 weeks ticked off</p><div style="height:10px;border-radius:99px;background:#222;overflow:hidden;margin:0 0 14px"><div style="height:100%;width:'+pct+'%;background:var(--red)"></div></div><div class="row"><button class="btn" data-act="buildTick" data-i="'+w+'">'+(done[w]?'Week '+w+' ticked off (tap to undo)':'Tick off Week '+w)+'</button></div><div class="row" style="margin-top:14px"><button class="link" data-act="buildRestart">Restart from Week 1</button></div>'}
+  ];
+  const s=steps[constructStep];
+  let h='<section class="card"><div class="label">Let&rsquo;s Construct &middot; Week '+w+' of 13</div>'+
+    '<div style="display:flex;gap:4px;margin:8px 0 14px">'+steps.map((x,i)=>'<span style="flex:1;height:8px;border-radius:99px;background:'+(i<=constructStep?'var(--red)':'#222')+'"></span>').join('')+'</div>'+
+    '<div class="muted" style="margin-bottom:8px">Step '+(constructStep+1)+' of '+steps.length+' &middot; '+esc(s.label)+'</div>'+
+    s.body;
+  h+='<div class="row" style="margin-top:16px">';
+  if(constructStep>0) h+='<button class="btn ghost" data-act="cBack">Back</button>';
+  if(constructStep<steps.length-1) h+='<button class="btn" data-act="cNext">Next</button>';
+  h+='</div></section>';
+  return h;
+}
+function constructV4(){
+  const w=progWeek();
+  if(!w){
+    return '<section class="card"><div class="label">Let&rsquo;s Construct</div><h2>Your 13 weeks</h2><p class="prompt">One theme a week for about three months. You read it, then answer one question at a time.</p><div class="col"><button class="btn" data-act="startBuild">Start 13 week progress</button></div></section>';
+  }
+  if(constructWeek!==w){ constructWeek=w; constructStep=0; }
+  const p=BUILD[w-1];
+  const done=S.buildDone||{};
+  const doneN=Object.keys(done).filter(k=>done[k]).length;
+  const pct=Math.round(doneN/13*100);
+  const ans=key=>'<label class="lbl" for="bNote-'+key+'">Your answer</label><textarea id="bNote-'+key+'" data-b="'+key+'" rows="5" placeholder="Write it in your own words">'+esc((S.buildNotes||{})[key])+'</textarea>';
+  const q=t=>'<p class="prompt" style="font-size:19px;color:#fff;margin:0 0 6px">'+esc(t)+'</p>';
+  const steps=[
+    {label:'Read this', body:'<h2>'+esc(p.t)+'</h2><p class="muted" style="margin:0 0 8px">'+esc(FOCUS[w-1])+'</p><p>'+esc(p.lesson)+'</p>'},
+    {label:'Question 1', body:'<div class="label">Question 1 of 4</div>'+q(WEEKS[w-1])+'<label class="lbl" for="wNote">Your answer</label><textarea id="wNote" data-w="'+w+'" rows="5" placeholder="Write it in your own words">'+esc((S.weeks||{})[w])+'</textarea>'},
+    {label:'Question 2', body:'<div class="label">Question 2 of 4 &middot; Try this</div>'+q(p.exercise)+ans(w+'-1')},
+    {label:'Question 3', body:'<div class="label">Question 3 of 4 &middot; This week&rsquo;s challenge</div>'+q(p.challenge)+ans(w+'-2')},
+    {label:'Question 4', body:'<div class="label">Question 4 of 4</div>'+q(BUILD_PROMPTS[w-1])+ans(w+'-3')},
+    {label:'Finish', body:'<p class="muted" style="margin:0 0 8px">'+doneN+' of 13 weeks ticked off</p><div style="height:10px;border-radius:99px;background:#222;overflow:hidden;margin:0 0 14px"><div style="height:100%;width:'+pct+'%;background:var(--red)"></div></div><div class="row"><button class="btn" data-act="buildTick" data-i="'+w+'">'+(done[w]?'Week '+w+' ticked off (tap to undo)':'Tick off Week '+w)+'</button></div><div class="row" style="margin-top:14px"><button class="link" data-act="buildRestart">Restart from Week 1</button></div>'}
+  ];
+  const s=steps[constructStep];
+  let h='<section class="card"><div class="label">Let&rsquo;s Construct &middot; Week '+w+' of 13</div>'+
+    '<div style="display:flex;gap:4px;margin:8px 0 14px">'+steps.map((x,i)=>'<span style="flex:1;height:8px;border-radius:99px;background:'+(i<=constructStep?'var(--red)':'#222')+'"></span>').join('')+'</div>'+
+    '<div class="muted" style="margin-bottom:8px">Step '+(constructStep+1)+' of '+steps.length+' &middot; '+esc(s.label)+'</div>'+
+    s.body;
+  h+='<div class="row" style="margin-top:16px">';
+  if(constructStep>0) h+='<button class="btn ghost" data-act="cBack">Back</button>';
+  if(constructStep<steps.length-1) h+='<button class="btn" data-act="cNext">Next</button>';
+  h+='</div></section>';
+  h+='<section class="card">'+habitsBody()+'</section>';
+  h+='<section class="card">'+reviewBody()+'</section>';
+  return h;
+}
+function habitsBody(){
+  return '<div class="label">Your habits</div><p class="muted" style="margin:0 0 10px">Habits are the standards you build your life on. Add up to five. Write why each one matters to you.</p>'+
+    (S.habits.length?S.habits.map((x,i)=>'<div class="card small" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(x.name)+'</strong><button class="link" data-act="delHabit" data-i="'+i+'">Remove</button></div><label class="lbl" for="hw-'+i+'">Why this matters to you</label><textarea id="hw-'+i+'" data-hw="'+i+'" rows="2">'+esc(x.why||'')+'</textarea></div>').join(''):'<p class="muted">No habits yet.</p>')+
+    (S.habits.length<5?'<div class="card small" style="margin-top:10px"><label class="lbl" for="cNewHabit">What is the new habit?</label><input id="cNewHabit" placeholder="e.g. Read 10 pages before bed"><label class="lbl" for="cNewWhy">Why is it important to you?</label><textarea id="cNewWhy" rows="2"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-act="cAddHabit">Add habit</button></div></div>':'');
+}
+function reviewBody(){
+  const list=S.reviews||[];
+  return '<div class="label">Week in review</div><p class="muted" style="margin:0 0 10px">Five minutes on Sunday. Be honest, then be kind.</p>'+
+    '<label class="lbl" for="rv-proud">I am proud of</label><textarea id="rv-proud" rows="2"></textarea>'+
+    '<label class="lbl" for="rv-learned">I learned</label><textarea id="rv-learned" rows="2"></textarea>'+
+    '<label class="lbl" for="rv-next">Next week, my priority is</label><textarea id="rv-next" rows="2"></textarea>'+
+    '<div class="row" style="margin-top:12px"><button class="btn" data-act="saveReview">Save review</button></div>'+
+    list.slice(0,3).map(r=>'<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:12px"><div class="muted">'+esc(new Date(r.date+'T00:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}))+'</div>'+(r.proud?'<p style="margin:4px 0 0"><strong>Proud of:</strong> '+esc(r.proud)+'</p>':'')+(r.learned?'<p style="margin:4px 0 0"><strong>Learned:</strong> '+esc(r.learned)+'</p>':'')+(r.priority?'<p style="margin:4px 0 0"><strong>Next week:</strong> '+esc(r.priority)+'</p>':'')+'</div>').join('');
+}
+const CQ=[
+{ex:`For example: I work part time, I'm tired most nights, and I want to be better at keeping my word.`,q:[
+{k:'pairs',n:5,q:`Write what a normal weekday looks like, hour by hour. One row for each part of the day.`,ex:`Start with when you wake up. Then add one row for each thing you do, in order.`,a:`What time?`,aex:`For example: 7am`,b:`What do you usually do?`,bex:`For example: wake up, check my phone, eat breakfast`},
+{k:'check',n:7,p:`Day `,q:`Track one thing you do every day this week. Write it down, and don't judge it.`,ex:`For example: how long I was on my phone, or whether I ate breakfast. Just write what happened.`,aex:`For example: 3 hours on my phone`,t:`Tracked`},
+{k:'write',q:`Describe the man you are today, in three honest sentences.`,ex:`For example: I'm trying to control my temper more. I show up for the people I care about. I still need to get my sleep sorted.`}
+]},
+{ex:`For example: I stand for being honest, looking after people, and doing what I say I'll do.`,q:[
+{k:'pairs',n:3,q:`Name a value that matters to you. Then say how you live by it.`,ex:`A value is something you care about, like honesty, loyalty, hard work, respect or kindness.`,a:`A value that matters to me`,aex:`For example: honesty`,b:`How do I live by it?`,bex:`For example: I tell my mates the truth, even when it's awkward.`},
+{k:'write',q:`Do one small thing this week that matches your top value.`,ex:`For example: My top value is honesty. This week I told my boss I hadn't finished the job, instead of making up an excuse.`},
+{k:'pairs',n:1,q:`Which value did you live by this week, and which did you let slide?`,ex:`Write one of each. You are just noticing it, so be honest.`,a:`A value I lived by this week`,aex:`For example: respect. I listened when someone was talking.`,b:`A value I let slide, and why`,bex:`For example: being on time. I was late because I was on my phone.`}
+]},
+{ex:`For example: I say I'll do something, then I do it, even when I don't feel like it.`,q:[
+{k:'check',add:true,q:`Write down every promise you made this week. Tick the ones you kept.`,ex:`A promise is anything you said you would do. For example: 'I'll pick you up at 5' or 'I'll call back tonight'. Add each one, then tick it when you have kept it.`,aex:`For example: I'll call my mate back tonight`,t:`Kept it`},
+{k:'write',q:`Only say yes to what you will actually do, then do it on time.`,ex:`Before you say yes, ask yourself: can I do this, and when? Then put it in your phone.`},
+{k:'write',q:`Where did you say you would do something, and then didn't?`,ex:`For example: I said I'd help a mate move on Saturday, then I stayed home. Next time I'll say no before I say yes.`}
+]},
+{ex:`For example: I get paid $800 a fortnight. Rent, phone and car take most of it. I spend about $150 on food and going out.`,q:[
+{k:'write',q:`How much do you have left each week after bills and spending?`,ex:`For example: I earn $400 a week. Bills are $250. Spending is $100. Left over: $50.`},
+{k:'write',q:`How much will you put aside on payday, before you spend anything?`,ex:`For example: $50 each payday. I'll move it into my savings on the same day I get paid.`},
+{k:'write',q:`What is one money habit you would like to be proud of by the end of this?`,ex:`For example: I stop buying takeaway on Fridays, or I check my bank app every Sunday.`}
+]},
+{ex:`For example: I sleep about 6 hours a night. I skip breakfast, and I feel flat by lunch.`,q:[
+{k:'pairs',n:7,q:`Write your bedtime and wake-up time for each day this week.`,ex:`Start with today. Write the day, then when you went to bed and when you got up.`,a:`Day`,aex:`For example: Monday`,b:`Bedtime and wake-up time`,bex:`For example: bed 11pm, up 7am`},
+{k:'check',n:3,p:`Night `,q:`Be off screens 30 minutes before bed on three nights this week. Tick each night you did it.`,ex:`Screens means your phone, TV or computer. For example: I put my phone on charge in the kitchen at 10:30pm.`,aex:`For example: phone on charge in the kitchen`,t:`Did it`},
+{k:'write',q:`What is your body telling you right now, and what did you do about it?`,ex:`For example: My head hurts and I'm tired. I drank water and went to bed earlier.`}
+]},
+{ex:`For example: My mates are good for a laugh, but some of them push me to skip training.`,q:[
+{k:'pairs',n:5,q:`List the five people you spend the most time with. Next to each, write how you feel after you spend time with them.`,ex:`Use first names. Words like: good, drained, pumped up, bored, down.`,a:`Person`,aex:`For example: Jake`,b:`How do I feel after I'm with them?`,bex:`For example: good, I laugh more and feel positive`},
+{k:'write',q:`Reach out to one person you respect and ask them a real question.`,ex:`For example: 'How did you handle your first real job?' or 'What would you do in my spot?'`},
+{k:'write',q:`Who in your life makes you better, and who makes you worse?`,ex:`For example: My coach makes me better because he keeps me honest. My mate Sam makes me worse because we stay out late.`}
+]},
+{ex:`For example: When people shout at me, I shut down or I swear back. Then I feel bad later.`,q:[
+{k:'pairs',n:3,q:`Write your biggest triggers, and what your body does first.`,ex:`A trigger is something that sets you off. For example: being rushed, being told off in front of people, or being ignored.`,a:`A trigger`,aex:`For example: being yelled at`,b:`What does my body do first?`,bex:`For example: my jaw tightens and my hands clench`},
+{k:'write',q:`Next time a trigger hits, what will you do first?`,ex:`For example: I'll take three slow breaths and count to three before I say anything.`},
+{k:'write',q:`When did you feel the pressure building, and what feeling came with it?`,ex:`For example: At work when I was rushed. I felt embarrassed, so I snapped at a workmate. Then I said sorry.`}
+]},
+{ex:`For example: I say yes to everything so people like me, then I'm stressed and let people down.`,q:[
+{k:'write',q:`Write one no you have been avoiding, in plain words.`,ex:`For example: 'Mate, I can't lend you money this time. Sorry.' Keep it short and clear.`},
+{k:'write',q:`Say no once this week to something that doesn't fit your plan. What did you say?`,ex:`For example: 'I can't make Friday night, I'm training.'`},
+{k:'pairs',n:1,q:`Think of a time someone said no to you. Write what they said, and how you reacted.`,ex:`Hearing no is hard for everyone. The aim is to stay calm and let it go, without sulking or pushing back.`,a:`What they said`,aex:`For example: 'Can't do Friday, sorry.'`,b:`How I reacted, and what I could do next time`,bex:`For example: I sulked all night. Next time I'll say 'No worries, another time' and move on.`}
+]},
+{ex:`For example: I like fixing things and working with my hands. I don't like sitting at a desk all day.`,q:[
+{k:'pairs',n:1,q:`Write which part of your work you would do for free, and which part you would drop if you could.`,ex:`Write one of each.`,a:`The part I'd do for free`,aex:`For example: fixing machines`,b:`The part I'd drop if I could`,bex:`For example: filling in paperwork`},
+{k:'write',q:`What will you spend 30 minutes on this week, and when?`,ex:`For example: Tuesday after lunch, I'll practise the part I like. I'll set a timer on my phone.`},
+{k:'write',q:`What work are you proud of, and what would you change?`,ex:`For example: I'm proud I finished a job on time. I'd change how I talk to the boss when I'm stressed.`}
+]},
+{ex:`For example: I was late for a shift and blamed the bus. It was actually my fault for leaving late.`,q:[
+{k:'pairs',n:1,q:`Pick a recent mistake. Write what you would do differently, without blaming anyone.`,ex:`Pick one mistake you made yourself.`,a:`What happened?`,aex:`For example: I forgot to lock up the shed`,b:`What would I do differently?`,bex:`For example: set a reminder on my phone before I leave`},
+{k:'write',q:`When something goes wrong this week, name your part first.`,ex:`For example: 'I didn't check the list before I left. That's on me.'`},
+{k:'write',q:`What mistake did you own this week, and what did you fix?`,ex:`For example: I missed a text back. I said sorry and replied straight away.`}
+]},
+{ex:`For example: I can cook three basic meals, but I still don't know how to book a doctor or set a budget.`,q:[
+{k:'pairs',n:5,q:`List five practical skills you want to have by 20. Next to each, write how you will learn it.`,ex:`Ideas to consider: cook a meal from scratch, make a weekly budget, pay a bill online, book a doctor or dentist appointment, do your own washing and ironing, clean the bathroom properly, check the oil and tyre pressure in your car, write a CV or job application, set up a direct debit, or ask for help when you get stuck.`,a:`A skill I want`,aex:`For example: cook 3 meals`,b:`How I will learn it`,bex:`For example: watch one video on Sunday and try it`},
+{k:'check',n:3,p:`Task `,q:`Do one practical task on your own this week that you usually hand off. Tick it when it's done.`,ex:`For example: book my own dentist appointment, or do my own washing.`,aex:`For example: booked my own dentist appointment`,t:`Done it`},
+{k:'write',q:`What did it feel like to handle something yourself?`,ex:`For example: It felt good, but it took longer than I thought. Next time I'll start earlier.`}
+]},
+{ex:`For example: I'm more patient than I was. I still need to work on being on time.`,q:[
+{k:'pairs',n:1,q:`Compare your answer from week one with what you would say today. What is different?`,ex:`Copy a line from your week one answer, then say what has changed.`,a:`What I said in week one`,aex:`Copy a line from week one`,b:`What is different now?`,bex:`For example: I'm more honest with myself`},
+{k:'check',n:7,p:`Day `,q:`Keep one habit going every day this week. Tick each day you did it.`,ex:`Use one of the habits you picked in Habits. For example: Day 1, read 10 pages.`,aex:`For example: read 10 pages`,t:`Did it`},
+{k:'write',q:`What has changed in you since week one?`,ex:`For example: I stop and think before I react. I keep my word more often.`}
+]},
+{ex:`For example: In 3 months I want a steadier routine, better money habits and better sleep.`,q:[
+{k:'write',q:`Write a short letter to yourself in one year. Describe the choices you made.`,ex:`Start with 'Dear me,' then write 3 or 4 lines about what you did.`},
+{k:'pairs',n:1,q:`Pick the one habit you will keep, and set your next 90-day goal in Goals.`,ex:`Pick one habit and one goal. Keep them simple.`,a:`The one habit I'll keep`,aex:`For example: go to bed by 11pm`,b:`My next 90-day goal`,bex:`For example: save $500 by March`},
+{k:'write',q:`What do you want the next three months to look like?`,ex:`For example: Work most days, training three times a week, and paying my own bills on time.`}
+]}
+];
+function qTxt(t){ return '<p class="prompt" style="font-size:19px;color:#fff;margin:0 0 6px">'+esc(t)+'</p>'; }
+function exTxt(t){ return '<p class="muted" style="margin:0 0 12px">'+esc(t)+'</p>'; }
+function entriesFor(key,d){ const arr=(S.cons&&S.cons[key])||[]; const n=d.add?arr.length:(d.n||0); const out=[]; for(let i=0;i<n;i++) out.push(Object.assign({a:'',b:'',done:false},arr[i]||{})); return out; }
+function qBody(w,s){
+  const c=CQ[w-1];
+  if(s===1) return '<div class="label">Question 1 of 4</div>'+qTxt(WEEKS[w-1])+exTxt(c.ex)+'<label class="lbl" for="wNote">Your answer</label><textarea id="wNote" data-w="'+w+'" rows="5" placeholder="Write it in your own words">'+esc((S.weeks||{})[w])+'</textarea>';
+  const d=c.q[s-2], key=w+'-'+(s-1);
+  let h='<div class="label">Question '+s+' of 4</div>'+qTxt(d.q)+exTxt(d.ex);
+  if(d.k==='write') return h+'<label class="lbl" for="bNote-'+key+'">Your answer</label><textarea id="bNote-'+key+'" data-b="'+key+'" rows="5" placeholder="Write it in your own words">'+esc((S.buildNotes||{})[key])+'</textarea>';
+  const rows=entriesFor(key,d);
+  if(d.k==='pairs'){
+    h+=rows.map((r,i)=>'<div class="card small" style="margin:8px 0"><div class="label">'+(i+1)+'</div><label class="lbl" for="pa-'+key+'-'+i+'">'+esc(d.a)+'</label><input id="pa-'+key+'-'+i+'" data-ce="'+key+'" data-i="'+i+'" data-f="a" value="'+esc(r.a)+'" placeholder="'+esc(d.aex)+'"><label class="lbl" for="pb-'+key+'-'+i+'">'+esc(d.b)+'</label><textarea id="pb-'+key+'-'+i+'" data-ce="'+key+'" data-i="'+i+'" data-f="b" rows="2" placeholder="'+esc(d.bex)+'">'+esc(r.b)+'</textarea></div>').join('');
+  } else {
+    h+=rows.map((r,i)=>'<div class="row" style="margin:8px 0"><span class="muted" style="min-width:56px">'+esc((d.p||'')+(i+1))+'</span><input data-ce="'+key+'" data-i="'+i+'" data-f="a" value="'+esc(r.a)+'" placeholder="'+esc(d.aex||'')+'" style="flex:1"><button class="tick'+(r.done?' on':'')+'" data-act="cTick" data-k="'+key+'" data-i="'+i+'">'+(r.done?'&#10003; ':'')+esc(d.t||'Done')+'</button></div>').join('');
+    if(d.add && rows.length<10) h+='<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="cAddItem" data-k="'+key+'">Add another</button></div>';
+  }
+  return h;
+}
+function finishBody(w,done,doneN,pct){
+  return '<p class="muted" style="margin:0 0 8px">'+doneN+' of 13 weeks ticked off</p><div style="height:10px;border-radius:99px;background:#222;overflow:hidden;margin:0 0 14px"><div style="height:100%;width:'+pct+'%;background:var(--red)"></div></div><div class="row"><button class="btn" data-act="buildTick" data-i="'+w+'">'+(done[w]?'Week '+w+' ticked off (tap to undo)':'Tick off Week '+w)+'</button></div><div class="row" style="margin-top:14px"><button class="link" data-act="buildRestart">Restart from Week 1</button></div>';
+}
+function constructV5(){
+  const w=progWeek();
+  const side='<section class="card">'+habitsBody()+'</section><section class="card">'+reviewBody()+'</section>';
+  if(!w) return '<section class="card"><div class="label">Let&rsquo;s Construct</div><h2>Your 13 weeks</h2><p class="prompt">One theme a week for about three months. You read it, then answer one question at a time.</p><div class="col"><button class="btn" data-act="startBuild">Start 13 week progress</button></div></section>'+side;
+  if(constructWeek!==w){ constructWeek=w; constructStep=0; }
+  const p=BUILD[w-1], done=S.buildDone||{};
+  const doneN=Object.keys(done).filter(k=>done[k]).length;
+  const pct=Math.round(doneN/13*100);
+  const names=['Read this','Question 1','Question 2','Question 3','Question 4','Finish'];
+  const s=constructStep;
+  let body;
+  if(s===0) body='<h2>'+esc(p.t)+'</h2><p class="muted" style="margin:0 0 8px">'+esc(FOCUS[w-1])+'</p><p>'+esc(p.lesson)+'</p>';
+  else if(s<=4) body=qBody(w,s);
+  else body=finishBody(w,done,doneN,pct);
+  const h='<section class="card"><div class="label">Let&rsquo;s Construct &middot; Week '+w+' of 13</div>'+
+    '<div style="display:flex;gap:4px;margin:8px 0 14px">'+names.map((x,i)=>'<span style="flex:1;height:8px;border-radius:99px;background:'+(i<=s?'var(--red)':'#222')+'"></span>').join('')+'</div>'+
+    '<div class="muted" style="margin-bottom:8px">Step '+(s+1)+' of '+names.length+' &middot; '+names[s]+'</div>'+body+
+    '<div class="row" style="margin-top:16px">'+(s>0?'<button class="btn ghost" data-act="cBack">Back</button>':'')+(s<names.length-1?'<button class="btn" data-act="cNext">Next</button>':'')+'</div></section>';
+  return h+side;
+}
+function saveConstruct(){
+  document.querySelectorAll('#app textarea, #app input[data-ce]').forEach(ta=>{
+    if(ta.dataset.w){ S.weeks=S.weeks||{}; S.weeks[ta.dataset.w]=ta.value; }
+    if(ta.dataset.ce!==undefined){ const k=ta.dataset.ce, ix=Number(ta.dataset.i), f=ta.dataset.f; S.cons=S.cons||{}; S.cons[k]=S.cons[k]||[]; S.cons[k][ix]=Object.assign({a:'',b:'',done:false},S.cons[k][ix]||{}); S.cons[k][ix][f]=ta.value; }
+    if(ta.dataset.b){ S.buildNotes=S.buildNotes||{}; S.buildNotes[ta.dataset.b]=ta.value; }
+    if(ta.dataset.hw!==undefined && S.habits[ta.dataset.hw]){ S.habits[ta.dataset.hw].why=ta.value; }
+  });
+  save();
+}
+function todayVisuals(){
+  let h='';
+  const moneyGoals=(S.goals||[]).filter(x=>x.money);
+  const otherGoals=(S.goals||[]).filter(x=>!x.money);
+  if(moneyGoals.length) h+='<section class="card"><div class="label">Money goals</div><div class="row" style="justify-content:center;flex-wrap:wrap;gap:18px">'+moneyGoals.map(x=>ringSvg(x.target?Math.min(100,(x.saved||0)/x.target*100):0, x.name, money(x.saved||0)+' of '+money(x.target))).join('')+'</div></section>';
+  if(otherGoals.length) h+='<section class="card"><div class="label">My goals</div>'+otherGoals.map(x=>'<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><span>'+esc(x.name)+'</span><span class="muted">'+(x.done?'Done':((x.pct||0)+'%'))+'</span></div><div style="height:10px;border-radius:99px;background:#222;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+(x.pct||0)+'%;background:var(--red)"></div></div></div>').join('')+'</section>';
+  if(S.habits.length) h+='<section class="card"><div class="label">Habits, last 7 days</div>'+S.habits.map(x=>{let c=0,sq='';for(let n=6;n>=0;n--){const k=keyOffset(n);const on=!!(x.done&&x.done[k]);if(on)c++;sq+='<div style="flex:1;height:26px;border-radius:6px;background:'+(on?'var(--red)':'#222')+'"></div>';}return '<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><span>'+esc(x.name)+'</span><span class="muted">'+c+' of 7</span></div><div style="display:flex;gap:4px;margin-top:6px">'+sq+'</div></div>';}).join('')+'</section>';
+  const pts=[];
+  for(let n=13;n>=0;n--){const k=keyOffset(n);const e=parseFloat((S.days[k]||{}).energy);if(!isNaN(e))pts.push({x:(13-n)*(300/13),y:110-((e-1)/9)*100});}
+  if(pts.length>=2) h+='<section class="card"><div class="label">Energy, last 14 days</div><svg viewBox="0 0 300 120" width="100%" style="margin-top:8px"><polyline fill="none" stroke="#8b0000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'+pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4" fill="#fff"/>').join('')+'</svg></section>';
+  return h;
+}
 function render(){
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   const app = document.getElementById('app');
-  app.innerHTML = view === 'today' ? today() : view === 'journal' ? journal() : view === 'goals' ? goals() : progress();
+  app.innerHTML = view === 'today' ? today() + todayVisuals() : view === 'journal' ? journal() : view === 'goals' ? goalsV2() : view === 'build' ? constructV5() : progressV2();
 }
 
 function movesSheet(){
@@ -388,7 +765,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const a = b.dataset.act, v = b.dataset.v, i = Number(b.dataset.i);
-  if (a === 'tab'){ view = v; closeSheet(); render(); }
+  if (a === 'tab'){ view = v; buildArmed = false; closeSheet(); render(); }
   else if (a === 'sheet'){ openSheet(v); }
   else if (a === 'close'){ closeSheet(); }
   else if (a === 'mood'){ day().mood = Number(v); save(); render(); }
@@ -414,6 +791,33 @@ document.addEventListener('click', e => {
     openSheet('pause');
   }
   else if (a === 'ppause'){ clearInterval(pt.id); pt.id = null; pt.run = false; openSheet('pause'); }
+  else if (a === 'startBuild'){ S.progStart = todayKey(); save(); render(); }
+  else if (a === 'buildTick'){ S.buildDone = S.buildDone || {}; S.buildDone[i] = !S.buildDone[i]; save(); render(); }
+  else if (a === 'buildRestart'){ S.progStart = todayKey(); S.buildDone = {}; buildArmed = false; save(); render(); }
+  else if (a === 'cNext'){ saveConstruct(); constructStep=Math.min(5,constructStep+1); render(); }
+  else if (a === 'cTick'){ saveConstruct(); const k=b.dataset.k; S.cons=S.cons||{}; S.cons[k]=S.cons[k]||[]; S.cons[k][i]=Object.assign({a:'',b:'',done:false},S.cons[k][i]||{}); S.cons[k][i].done=!S.cons[k][i].done; save(); render(); }
+  else if (a === 'cAddItem'){ const k=b.dataset.k; saveConstruct(); S.cons=S.cons||{}; S.cons[k]=S.cons[k]||[]; if(S.cons[k].length<10) S.cons[k].push({a:'',b:'',done:false}); save(); render(); }
+  else if (a === 'saveReview'){ const pr=id=>document.getElementById(id).value.trim(); const r={id:Date.now().toString(36),date:todayKey(),proud:pr('rv-proud'),learned:pr('rv-learned'),priority:pr('rv-next')}; if(!(r.proud||r.learned||r.priority)) return; S.reviews=S.reviews||[]; S.reviews.unshift(r); save(); render(); }
+  else if (a === 'cAddHabit'){ const inp=document.getElementById('cNewHabit'); const n=inp?inp.value.trim():''; if(!n||S.habits.length>=5) return; saveConstruct(); S.habits.push({name:n,done:{},why:(document.getElementById('cNewWhy')||{}).value||''}); save(); render(); }
+  else if (a === 'todayNext'){ const ta=document.querySelector('#app textarea[data-w]'); if(ta){ S.weeks=S.weeks||{}; S.weeks[ta.dataset.w]=ta.value; save(); } const pw=progWeek(); constructWeek=pw; constructStep=2; view='build'; render(); }
+  else if (a === 'cBack'){ saveConstruct(); constructStep=Math.max(0,constructStep-1); render(); }
+  else if (a === 'gOpen'){ goalFormOpen=true; render(); }
+  else if (a === 'gCancel'){ goalFormOpen=false; render(); }
+  else if (a === 'gSave'){
+    const name=document.getElementById('gf-name').value.trim();
+    if(!name) return;
+    const type=document.getElementById('gf-type').value;
+    const tx=id=>document.getElementById(id).value.trim();
+    const num=id=>Number(document.getElementById(id).value)||0;
+    const isMoney=!!((GOAL_TYPES.find(t=>t[0]===type)||[])[1]);
+    const g={id:Date.now().toString(36),name:name,why:tx('gf-why'),type:type,money:isMoney,target:num('gf-target'),saved:num('gf-saved'),weekly:num('gf-weekly'),pct:0,done:false};
+    SMART.forEach(x=>{g[x[0]]=tx('gf-'+x[0]);});
+    S.goals=S.goals||[];
+    S.goals.push(g); goalFormOpen=false; save(); render();
+  }
+  else if (a === 'gDel'){ S.goals.splice(i,1); save(); render(); }
+  else if (a === 'gPct'){ const g=S.goals[i]; const n=Number(v); g.pct=n; g.done=(n===100); save(); render(); }
+  else if (a === 'gSaved'){ const g=S.goals[i]; const raw=document.getElementById('gs-'+i).value; if(raw===''||!g) return; const val=Math.max(0,Number(raw)||0); g.saved=g.target?Math.min(val,g.target):val; save(); render(); }
   else if (a === 'pover'){ clearInterval(pt.id); pt = { left: 90, run: false, id: null }; openSheet('pause'); }
   else if (a === 'export'){
     const box = document.getElementById('exp');
@@ -437,6 +841,11 @@ function onField(e){
     S.weeks[el.dataset.w] = el.value;
     save();
   }
+  if (el.dataset.b){
+    S.buildNotes = S.buildNotes || {};
+    S.buildNotes[el.dataset.b] = el.value;
+    save();
+  }
   if (el.dataset.g){
     const k = el.dataset.g;
     S.goal[k] = k === 'name' ? el.value : (Number(el.value) || 0);
@@ -451,6 +860,5 @@ document.getElementById('sheetBody').addEventListener('input', onField);
 
 render();
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
