@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BUILT.</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="built-icon-192.png">
+  <meta name="theme-color" content="#0a0a0a">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:image" content="https://breestedman.github.io/built-app/apple-touch-icon.png">
 <meta name="claude:search" content="BUILT. is a private, pocket-sized personal development app for young men. It has a daily check-in, an evening reset, a 13-week programme, habits, a 90-second pause timer, a 24-hour decision check, a savings calculator and a progress view. Entries stay on the phone. Other names: personal development journal, life planner, habit and journal app.">
@@ -860,5 +863,6 @@ document.getElementById('sheetBody').addEventListener('input', onField);
 
 render();
 </script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
 </body>
 </html>
