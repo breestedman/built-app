@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BUILT.</title>
+<meta name="claude:search" content="BUILT. is a private, pocket-sized personal development app for young men. It has a daily check-in, an evening reset, a 13-week programme, habits, a 90-second pause timer, a 24-hour decision check, a savings calculator and a progress view. Entries stay on the phone. Other names: personal development journal, life planner, habit and journal app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--card:#141414;--line:#333;--text:#fff;--muted:#9a9a9a;--red:#8b0000;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Bricolage Grotesque',system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.45}
+body{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.brand{font-weight:800;font-size:22px;letter-spacing:.5px}
+.top-btns{display:flex;gap:6px}
+.sos{background:var(--red);color:#fff;border:0;border-radius:10px;padding:9px 12px;font-weight:600;font-size:14px;cursor:pointer}
+.ghost-top{background:none;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 10px;font-size:14px;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card.small{padding:10px;margin-bottom:8px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+h1{font-size:26px;margin:0 0 8px;font-weight:800}
+h2{font-size:20px;margin:0 0 8px;font-weight:800}
+.lbl{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+input,textarea,select{width:100%;background:#0d0d0d;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+textarea{resize:vertical}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.row span:not(.muted){flex:1}
+.line{border-bottom:1px solid #222;padding:8px 0}
+.line span{flex:1}
+.btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}
+.tick{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;cursor:pointer}
+.tick.on{background:var(--red);border-color:var(--red)}
+.moods{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.mood{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 2px;font:inherit;font-size:13px;cursor:pointer}
+.mood.on{background:var(--red);border-color:var(--red)}
+.check{display:flex;gap:8px;align-items:center;margin-top:12px}
+.check input{width:auto}
+.prompt{color:#ddd;margin:6px 0}
+.muted{color:var(--muted);font-size:14px}
+.big{font-size:56px;font-weight:800;text-align:center;margin:12px 0;font-variant-numeric:tabular-nums}
+.closing{color:var(--muted);font-size:13px;margin:16px 4px}
+.col{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.col .btn{width:100%}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#000;border-top:1px solid var(--line);padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
+nav.tabs button{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:8px 0;cursor:pointer}
+nav.tabs button.on{color:var(--red);font-weight:800}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.hidden{display:none}
+.sheetInner{background:var(--card);border:1px solid var(--line);border-radius:14px 14px 0 0;width:100%;max-width:560px;max-height:88vh;overflow:auto;padding:14px 16px calc(env(safe-area-inset-bottom) + 20px)}
+.x{float:right;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+.hidden{display:none !important}
+a.btn{color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">BUILT.</div>
+  <div class="top-btns">
+    <button class="ghost-top" data-act="sheet" data-v="toolkit">Toolkit</button>
+    <button class="ghost-top" data-act="sheet" data-v="settings">Settings</button>
+    <button class="sos" data-act="sheet" data-v="support">Need support now</button>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<nav class="tabs">
+  <button data-act="tab" data-v="today">Today</button>
+  <button data-act="tab" data-v="journal">Journal</button>
+  <button data-act="tab" data-v="goals">Goals</button>
+  <button data-act="tab" data-v="progress">Progress</button>
+</nav>
+
+<div id="sheet" class="sheet hidden">
+  <div class="sheetInner">
+    <button class="x" data-act="close">Close</button>
+    <div id="sheetBody" style="clear:both"></div>
+  </div>
+</div>
+
+<script>
+const KEY = 'built-app-v1';
+const MOODS = ['Flat','Low','Okay','Good','Strong'];
+const WEEKS = [
+  'Who you are right now','What you stand for','Your word and your follow-through',
+  'Money you can see','Your body and your sleep','The people around you',
+  'Handling pressure','Saying no without a fight','Work that matters to you',
+  'Owning your mistakes','Feelings without the wall','The man you are becoming','Your next chapter'
+];
+const PROMPTS = [
+  'What did you handle well today, even in a small way?',
+  'What have you been avoiding, and what is it costing you?',
+  'Who made you feel better this week, and did you tell them?',
+  'What would you do today if nobody would ever find out?',
+  'Where did you react fast when you could have waited?',
+  'What do you keep promising yourself, and what is stopping you?',
+  'What do you want to be known for?',
+  'When did you last ask for help, and how did it go?',
+  'What did something that annoyed you show you about yourself?',
+  'What would you tell a mate who was in your exact spot?'
+];
+const DRIVERS = ['Tired','Bored','Stressed','Angry','Lonely','Other'];
+
+function blank(){ return { startDate: todayKey(), days: {}, habits: [], moves: [], weeks: {}, goal: { name: '', target: 0, saved: 0, weekly: 0 } }; }
+function load(){ try { const r = localStorage.getItem(KEY); return r ? Object.assign(blank(), JSON.parse(r)) : blank(); } catch (e) { return blank(); } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+let S = load();
+let view = 'today';
+let sheet = null;
+let pendingDel = false;
+let pt = { left: 90, run: false, id: null };
+
+function todayKey(d = new Date()){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function keyOffset(n){ const d = new Date(); d.setDate(d.getDate() - n); return todayKey(d); }
+function day(k = todayKey()){ return S.days[k] || (S.days[k] = {}); }
+function dayIdx(){ return Math.floor(Date.parse(todayKey() + 'T00:00:00') / 864e5); }
+function weekIndex(){
+  const s = new Date((S.startDate || todayKey()) + 'T00:00:00');
+  const n = new Date(todayKey() + 'T00:00:00');
+  const w = Math.floor((n - s) / (7 * 864e5)) + 1;
+  return Math.min(13, Math.max(1, w));
+}
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function money(n){ return new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }).format(n); }
+function greet(){ const h = new Date().getHours(); return h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening'; }
+function fmt(s){ return Math.floor(s/60) + ':' + String(s % 60).padStart(2,'0'); }
+
+const QUOTES = [
+  "A man who keeps his word to himself is still learning to keep it to others.",
+  "Confidence is quiet. It shows up in what you do, not how loud you say it.",
+  "You don't need to be finished to be worth respecting.",
+  "Strength is staying steady when nobody is clapping.",
+  "Look after your body, your word and your people. The rest follows.",
+  "A bad day doesn't cancel a good streak. Start again tomorrow.",
+  "Be the man who turns up, even when it's inconvenient.",
+  "Pride should come from what you built, not what others say about it.",
+  "Say sorry when you're wrong. It costs less than the silence that follows.",
+  "Nobody is born knowing how to be a good man. You learn it one honest choice at a time."
+];
+
+function today(){
+  const d = day(), k = todayKey(), w = weekIndex();
+  const habits = S.habits.map((h, i) =>
+    '<div class="row"><button class="tick ' + (h.done[k] ? 'on' : '') + '" data-act="tick" data-i="' + i + '">' + (h.done[k] ? 'Done' : 'Mark done') + '</button><span>' + esc(h.name) + '</span><button class="link" data-act="delHabit" data-i="' + i + '">Remove</button></div>'
+  ).join('');
+  return `
+  <section class="card">
+    <div class="label">${greet()}</div>
+    <h1>Check in</h1>
+    <div class="moods">${MOODS.map((m, i) => `<button class="mood ${d.mood === i+1 ? 'on' : ''}" data-act="mood" data-v="${i+1}">${m}</button>`).join('')}</div>
+    <label class="lbl" for="energy">Energy (1 to 10)</label>
+    <select id="energy" data-f="energy">${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}" ${String(d.energy) === String(n) ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <label class="lbl" for="priority">Your one priority today</label>
+    <input id="priority" data-f="priority" value="${esc(d.priority)}" placeholder="The one thing that matters most">
+    <label class="lbl" for="moveNote">A decision you're thinking about</label>
+    <input id="moveNote" data-f="moveNote" value="${esc(d.moveNote)}" placeholder="Optional">
+  </section>
+
+  <section class="card">
+    <div class="label">Week ${w} of 13</div>
+    <h2>${WEEKS[w-1]}</h2>
+    <p class="prompt">${PROMPTS[dayIdx() % PROMPTS.length]}</p>
+  </section>
+
+  <section class="card">
+    <div class="label">Habits</div>
+    ${habits || '<p class="muted">Add up to five habits you choose. A missed day is just a day.</p>'}
+    ${S.habits.length < 5 ? '<div class="row"><input id="newHabit" placeholder="New habit"><button class="btn" data-act="addHabit">Add</button></div>' : ''}
+  </section>
+
+  <section class="card"><div class="label">Thought of the day</div><p class="prompt">${esc(QUOTES[dayIdx() % QUOTES.length])}</p></section>
+  ${S.refocus && S.refocus.goal ? '<section class="card"><div class="label">Refocus</div><h2>' + esc(S.refocus.goal) + '</h2><p>' + esc(S.refocus.gain) + '</p><p class="muted">Next step: ' + esc(S.refocus.next) + '</p></section>' : ''}
+  <p class="closing">Becoming a man isn't about having all the answers, never making mistakes or proving yourself to anyone. It's about learning who you are, deciding what you stand for and building a life you're proud to call your own.</p>`;
+}
+
+function journal(){
+  const d = day(), w = weekIndex();
+  return `
+  <section class="card">
+    <div class="label">Evening reset</div>
+    <h2>Tonight</h2>
+    <label class="lbl" for="wins">Wins today</label>
+    <textarea id="wins" data-f="wins" rows="3">${esc(d.wins)}</textarea>
+    <label class="lbl" for="lesson">What did today teach you?</label>
+    <textarea id="lesson" data-f="lesson" rows="3">${esc(d.lesson)}</textarea>
+    <label class="lbl" for="tomorrow">What will you do tomorrow?</label>
+    <textarea id="tomorrow" data-f="tomorrow" rows="2">${esc(d.tomorrow)}</textarea>
+    <label class="lbl" for="grateful">One thing you're grateful for</label>
+    <input id="grateful" data-f="grateful" value="${esc(d.grateful)}">
+    <label class="check"><input type="checkbox" data-f="eveningDone" ${d.eveningDone ? 'checked' : ''}> Evening reset done</label>
+  </section>
+
+  <section class="card">
+    <div class="label">Week ${w} reflection</div>
+    <h2>${WEEKS[w-1]}</h2>
+    <p class="prompt">${PROMPTS[(dayIdx() + 3) % PROMPTS.length]}</p>
+    <textarea data-w="${w}" rows="5">${esc((S.weeks || {})[w])}</textarea>
+  </section>`;
+}
+
+function goalText(){
+  const g = S.goal, rem = (g.target || 0) - (g.saved || 0);
+  if (!g.target) return 'Enter a target to see how long it takes.';
+  if (rem <= 0) return 'Goal reached. Nice work.';
+  if (!g.weekly) return 'Enter what you can put aside each week.';
+  const w = Math.ceil(rem / g.weekly);
+  return 'You need ' + money(rem) + ' more. At ' + money(g.weekly) + ' a week, that is about ' + w + ' week' + (w === 1 ? '' : 's') + '.';
+}
+
+function goals(){
+  const g = S.goal;
+  return `
+  <section class="card">
+    <div class="label">Savings goal</div>
+    <h2>My Money</h2>
+    <label class="lbl" for="gName">What for</label>
+    <input id="gName" data-g="name" value="${esc(g.name)}">
+    <label class="lbl" for="gTarget">Target (AUD)</label>
+    <input id="gTarget" data-g="target" type="number" min="0" value="${g.target || ''}">
+    <label class="lbl" for="gSaved">Saved so far (AUD)</label>
+    <input id="gSaved" data-g="saved" type="number" min="0" value="${g.saved || ''}">
+    <label class="lbl" for="gWeekly">Putting aside each week (AUD)</label>
+    <input id="gWeekly" data-g="weekly" type="number" min="0" value="${g.weekly || ''}">
+    <p id="goalOut" class="prompt">${goalText()}</p>
+    <p class="muted">These are plain sums, not tax or financial advice.</p>
+  </section>`;
+}
+
+function progress(){
+  const rows = [];
+  let filled = 0;
+  for (let n = 0; n < 14; n++){
+    const k = keyOffset(n), d = S.days[k] || {};
+    if (d.mood || d.energy) filled++;
+    const label = new Date(k + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+    rows.push('<div class="row line"><span>' + label + '</span><span>' + (d.mood ? MOODS[d.mood-1] : '-') + '</span><span>' + (d.energy ? 'Energy ' + d.energy : '-') + '</span></div>');
+  }
+  const habitRows = S.habits.map(h => {
+    let c = 0; for (let n = 0; n < 7; n++) if (h.done[keyOffset(n)]) c++;
+    return '<div class="row line"><span>' + esc(h.name) + '</span><span>' + c + ' of 7 days</span></div>';
+  }).join('') || '<p class="muted">No habits yet.</p>';
+  return `
+  ${filled >= 14 ? '<section class="card"><div class="label">Last 14 days</div>' + rows.join('') + '</section>' : ''}
+  <section class="card"><div class="label">Habits, last 7 days</div>${habitRows}</section>
+  <section class="card"><div class="label">Moves</div><p>${S.moves.length} saved. A missed day is just a day.</p></section>`;
+}
+
+function render(){
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  const app = document.getElementById('app');
+  app.innerHTML = view === 'today' ? today() : view === 'journal' ? journal() : view === 'goals' ? goals() : progress();
+}
+
+function movesSheet(){
+  const list = S.moves.map((m, i) => ({ m, i })).reverse().map(({ m, i }) => {
+    const due = Date.now() >= m.dueAt;
+    let status;
+    if (m.wait) status = '<div>24-hour check: ' + esc(m.wait) + '</div>';
+    else if (due) status = '<div class="row"><span class="muted">Still want to do it?</span>' + ['Yes','No','Not sure'].map(x => '<button class="btn ghost" data-act="wait" data-i="' + i + '" data-v="' + x + '">' + x + '</button>').join('') + '</div>';
+    else status = '<div class="muted">Check again after ' + new Date(m.dueAt).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '</div>';
+    return '<div class="card small"><div>' + esc(m.thought) + '</div><div class="muted">' + esc(m.driver) + ' · ' + m.date + '</div>' + status + '</div>';
+  }).join('');
+  return `
+  <h2>Moves</h2>
+  <p class="muted">Write down the move you're tempted to make. Wait 24 hours, then decide. No judgement. No telling you what to do.</p>
+  <label class="lbl" for="mvThought">What are you thinking of doing?</label>
+  <textarea id="mvThought" rows="3"></textarea>
+  <label class="lbl" for="mvDriver">What's driving it?</label>
+  <select id="mvDriver">${DRIVERS.map(x => '<option>' + x + '</option>').join('')}</select>
+  <div class="col"><button class="btn" data-act="addMove">Save and wait 24 hours</button></div>
+  <div style="margin-top:16px">${list || '<p class="muted">Nothing saved yet.</p>'}</div>`;
+}
+
+function pauseSheet(){
+  return `
+  <h2>Pause</h2>
+  <p class="muted">Ninety seconds. Breathe out slower than you breathe in. Don't decide anything until it's done.</p>
+  <div id="pt" class="big">${fmt(pt.left)}</div>
+  <div class="row">
+    <button class="btn" data-act="pstart">${pt.run ? 'Running' : 'Start'}</button>
+    <button class="btn ghost" data-act="ppause">Pause timer</button>
+    <button class="btn ghost" data-act="pover">Start over</button>
+  </div>`;
+}
+
+let lk = 0;
+const LK = [
+  'Lift your eyes from the screen. Look up and out, to the edges of what you can see.',
+  'Keep your head still. Let your eyes go soft and wide.',
+  'Notice five things you can see. Don\'t name them. Just let them land.',
+  'Breathe in through your nose for four counts. Breathe out slowly through your mouth for six.',
+  'Do that slow out breath three more times, a little slower each time.',
+  'Notice the weight of your body. Feel your feet on the floor and your back against the chair.'
+];
+function lookupSheet(){
+  const done = lk >= LK.length;
+  return `
+  <h2>Look up and out</h2>
+  <p class="muted">A slow out breath tells your body it's safe to settle. One step at a time.</p>
+  <div class="card small"><p class="prompt">${done ? 'That is the whole exercise. Notice how you feel now. Even a small shift counts.' : esc(LK[lk])}</p></div>
+  <div class="row">${done ? '<button class="btn ghost" data-act="lkReset">Start again</button>' : '<button class="btn" data-act="lkNext">' + (lk === LK.length - 1 ? 'Finish' : 'Next') + '</button>'}</div>`;
+}
+
+function refocusSheet(){
+  const r = S.refocus || { goal: '', why: '', gain: '', matter: '', next: '', drop: '' };
+  return `
+  <h2>Refocus</h2>
+  <p class="muted">Bring it back to what matters. Write it in your own words, plain and short.</p>
+  <label class="lbl" for="rfGoal">The goal that's been on your mind</label>
+  <input id="rfGoal" value="${esc(r.goal)}">
+  <label class="lbl" for="rfWhy">Why is it a goal for you?</label>
+  <textarea id="rfWhy" rows="3">${esc(r.why)}</textarea>
+  <label class="lbl" for="rfGain">What will it do for you when you get there?</label>
+  <textarea id="rfGain" rows="3">${esc(r.gain)}</textarea>
+  <label class="lbl" for="rfMatter">Why does that matter to you?</label>
+  <textarea id="rfMatter" rows="3">${esc(r.matter)}</textarea>
+  
+  <label class="lbl" for="rfNext">One next step you can take today</label>
+  <input id="rfNext" value="${esc(r.next)}">
+  <label class="lbl" for="rfDrop">What can you let go of to make room?</label>
+  <input id="rfDrop" value="${esc(r.drop)}">
+  <div class="col"><button class="btn" data-act="saveRefocus">Save</button></div>`;
+}
+
+function toolkitSheet(){
+  return `
+  <h2>Toolkit</h2>
+  <div class="col">
+    <button class="btn ghost" data-act="sheet" data-v="pause">Pause, 90 seconds</button>
+    <button class="btn ghost" data-act="sheet" data-v="moves">Moves, the 24-hour check</button>
+    <button class="btn ghost" data-act="sheet" data-v="lookup">Look up and out, grounding</button>
+    <button class="btn ghost" data-act="sheet" data-v="refocus">Refocus on what matters</button>
+  </div>`;
+}
+
+function supportSheet(){
+  return `
+  <h2>Need support now</h2>
+  <p>If you're in danger right now, call 000.</p>
+  <div class="col">
+    <a class="btn" href="tel:131114">Lifeline 13 11 14</a>
+    <a class="btn" href="tel:1300224636">Beyond Blue 1300 22 4636</a>
+    <a class="btn" href="tel:000">Emergency 000</a>
+  </div>
+  <p class="muted">These open your phone's dialler. If they don't, the numbers above are the ones to ring.</p>`;
+}
+
+function settingsSheet(){
+  return `
+  <h2>Settings</h2>
+  <p class="muted">Your entries stay on this phone. This isn't therapy and doesn't replace a doctor or counsellor.</p>
+  <div class="col">
+    <button class="btn ghost" data-act="export">Show my entries to copy</button>
+    <textarea id="exp" rows="6" readonly placeholder="Your entries will appear here"></textarea>
+    <button class="btn ghost" data-act="delAll">${pendingDel ? 'Tap again to delete everything' : 'Delete all data'}</button>
+  </div>`;
+}
+
+function openSheet(n){
+  sheet = n;
+  const body = document.getElementById('sheetBody');
+  body.innerHTML = n === 'moves' ? movesSheet() : n === 'pause' ? pauseSheet() : n === 'lookup' ? lookupSheet() : n === 'refocus' ? refocusSheet() : n === 'toolkit' ? toolkitSheet() : n === 'support' ? supportSheet() : settingsSheet();
+  document.getElementById('sheet').classList.remove('hidden');
+}
+function closeSheet(){
+  clearInterval(pt.id); pt = { left: 90, run: false, id: null };
+  pendingDel = false; sheet = null; lk = 0;
+  document.getElementById('sheet').classList.add('hidden');
+}
+function ptTick(){
+  pt.left--;
+  if (pt.left <= 0){ pt.left = 0; clearInterval(pt.id); pt.id = null; pt.run = false; }
+  const el = document.getElementById('pt');
+  if (el) el.textContent = fmt(pt.left);
+  if (pt.left === 0) openSheet('pause');
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v, i = Number(b.dataset.i);
+  if (a === 'tab'){ view = v; closeSheet(); render(); }
+  else if (a === 'sheet'){ openSheet(v); }
+  else if (a === 'close'){ closeSheet(); }
+  else if (a === 'mood'){ day().mood = Number(v); save(); render(); }
+  else if (a === 'addHabit'){
+    const inp = document.getElementById('newHabit');
+    const n = inp ? inp.value.trim() : '';
+    if (n && S.habits.length < 5){ S.habits.push({ name: n, done: {} }); save(); render(); }
+  }
+  else if (a === 'tick'){ const k = todayKey(), h = S.habits[i]; h.done[k] = !h.done[k]; save(); render(); }
+  else if (a === 'delHabit'){ S.habits.splice(i, 1); save(); render(); }
+  else if (a === 'addMove'){
+    const t = document.getElementById('mvThought').value.trim();
+    if (!t) return;
+    S.moves.push({ date: todayKey(), thought: t, driver: document.getElementById('mvDriver').value, dueAt: Date.now() + 864e5, wait: '' });
+    save(); openSheet('moves');
+  }
+  else if (a === 'wait'){ S.moves[i].wait = v; save(); openSheet('moves'); }
+  else if (a === 'lkNext'){ lk++; openSheet('lookup'); }
+  else if (a === 'lkReset'){ lk = 0; openSheet('lookup'); }
+  else if (a === 'saveRefocus'){ S.refocus = { goal: document.getElementById('rfGoal').value.trim(), why: document.getElementById('rfWhy').value.trim(), gain: document.getElementById('rfGain').value.trim(), matter: document.getElementById('rfMatter').value.trim(), next: document.getElementById('rfNext').value.trim(), drop: document.getElementById('rfDrop').value.trim() }; save(); closeSheet(); render(); }
+  else if (a === 'pstart'){
+    if (!pt.id && pt.left > 0){ pt.run = true; pt.id = setInterval(ptTick, 1000); }
+    openSheet('pause');
+  }
+  else if (a === 'ppause'){ clearInterval(pt.id); pt.id = null; pt.run = false; openSheet('pause'); }
+  else if (a === 'pover'){ clearInterval(pt.id); pt = { left: 90, run: false, id: null }; openSheet('pause'); }
+  else if (a === 'export'){
+    const box = document.getElementById('exp');
+    box.value = JSON.stringify(S, null, 2);
+    box.focus(); box.select();
+  }
+  else if (a === 'delAll'){
+    if (!pendingDel){ pendingDel = true; openSheet('settings'); }
+    else { S = blank(); save(); pendingDel = false; closeSheet(); render(); }
+  }
+});
+
+function onField(e){
+  const el = e.target;
+  if (el.dataset.f){
+    day()[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value;
+    save();
+  }
+  if (el.dataset.w){
+    S.weeks = S.weeks || {};
+    S.weeks[el.dataset.w] = el.value;
+    save();
+  }
+  if (el.dataset.g){
+    const k = el.dataset.g;
+    S.goal[k] = k === 'name' ? el.value : (Number(el.value) || 0);
+    save();
+    const out = document.getElementById('goalOut');
+    if (out) out.textContent = goalText();
+  }
+}
+document.getElementById('app').addEventListener('input', onField);
+document.getElementById('app').addEventListener('change', onField);
+document.getElementById('sheetBody').addEventListener('input', onField);
+
+render();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
